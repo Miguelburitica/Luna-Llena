@@ -1,5 +1,9 @@
 import {
   AVATAR_IDS,
+  DEFAULT_ROOM_SETTINGS,
+  TIMER_PHASES,
+  type Narration,
+  type TimerPhase,
   ROLE_IDS,
   ROLE_TEAMS,
   type AvatarId,
@@ -24,10 +28,23 @@ export interface DeckCard {
 export const memberWithId = (snapshot: RoomSnapshot, memberId: string | undefined): MemberView | null =>
   snapshot.members.find((member) => member.id === memberId) ?? null
 
-export const narratorOf = (snapshot: RoomSnapshot): MemberView | null =>
-  snapshot.members.find((member) => member.isNarrator) ?? null
+export const hostOf = (snapshot: RoomSnapshot): MemberView | null => snapshot.members.find((member) => member.isHost) ?? null
 
-export const playersOf = (snapshot: RoomSnapshot): MemberView[] => snapshot.members.filter((member) => !member.isNarrator)
+export const narratesIn = (snapshot: RoomSnapshot): boolean => snapshot.settings.narration === 'narrator'
+
+export const playersOf = (snapshot: RoomSnapshot): MemberView[] =>
+  snapshot.members.filter((member) => !member.isHost || !narratesIn(snapshot))
+
+export const timerChoicesFor = (choices: readonly number[], narration: Narration): number[] =>
+  choices.filter((seconds) => narration === 'narrator' || seconds > 0)
+
+export const settingsForNarration = (settings: RoomSettingsView, narration: Narration): RoomSettingsView => {
+  if (narration === 'narrator') return { ...settings, narration }
+  const timers = Object.fromEntries(
+    TIMER_PHASES.map((phase) => [phase, settings.timers[phase] > 0 ? settings.timers[phase] : DEFAULT_ROOM_SETTINGS.timers[phase]])
+  ) as Record<TimerPhase, number>
+  return { ...settings, narration, timers }
+}
 
 export const botsOf = (snapshot: RoomSnapshot): MemberView[] => snapshot.members.filter((member) => member.bot !== null)
 

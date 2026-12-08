@@ -3,6 +3,7 @@ import {
   DEFAULT_ROOM_SETTINGS,
   err,
   HOUSE_RULE_IDS,
+  NARRATIONS,
   ok,
   PLAYABLE_THEME_IDS,
   ROLE_IDS,
@@ -13,6 +14,7 @@ import {
   TIMER_PHASES,
   type BotLanguage,
   type HouseRuleId,
+  type Narration,
   type Result,
   type RoleId,
   type RoomError,
@@ -81,18 +83,27 @@ const mergeBotLanguage = (current: BotLanguage, input: unknown): Result<BotLangu
   return includes(BOT_LANGUAGES, input) ? ok(input) : invalid()
 }
 
+const mergeNarration = (current: Narration, input: unknown): Result<Narration, RoomError> => {
+  if (input === undefined) return ok(current)
+  return includes(NARRATIONS, input) ? ok(input) : invalid()
+}
+
+const timersAllowNarration = (timers: Timers, narration: Narration): boolean =>
+  narration === 'narrator' || TIMER_PHASES.every((phase) => timers[phase] > 0)
+
 export class RoomSettings {
   private constructor(
     readonly theme: ThemeId,
     readonly timers: Timers,
     readonly houseRules: HouseRules,
     readonly deck: Deck,
-    readonly botLanguage: BotLanguage
+    readonly botLanguage: BotLanguage,
+    readonly narration: Narration
   ) {}
 
   static defaults(): RoomSettings {
-    const { theme, timers, houseRules, deck, botLanguage } = DEFAULT_ROOM_SETTINGS
-    return new RoomSettings(theme, timers, houseRules, deck, botLanguage)
+    const { theme, timers, houseRules, deck, botLanguage, narration } = DEFAULT_ROOM_SETTINGS
+    return new RoomSettings(theme, timers, houseRules, deck, botLanguage, narration)
   }
 
   static fromInput(input: unknown): Result<RoomSettings, RoomError> {
@@ -111,7 +122,10 @@ export class RoomSettings {
     if (!deck.ok) return deck
     const botLanguage = mergeBotLanguage(this.botLanguage, input.botLanguage)
     if (!botLanguage.ok) return botLanguage
-    return ok(new RoomSettings(theme.value, timers.value, houseRules.value, deck.value, botLanguage.value))
+    const narration = mergeNarration(this.narration, input.narration)
+    if (!narration.ok) return narration
+    if (!timersAllowNarration(timers.value, narration.value)) return invalid()
+    return ok(new RoomSettings(theme.value, timers.value, houseRules.value, deck.value, botLanguage.value, narration.value))
   }
 
   get deckSize(): number {

@@ -127,7 +127,7 @@ const awards = computed(() =>
     </div>
 
     <footer class="card over-foot">
-      <template v-if="room.isNarrator">
+      <template v-if="room.isHost">
         <button type="button" class="btn btn-primary btn-lg btn-block" :disabled="playAgain.pending.value" @click="playAgain.run(room.playAgain)">
           <LunaIcon name="refresh" />{{ t('match.over.playAgain') }}
         </button>

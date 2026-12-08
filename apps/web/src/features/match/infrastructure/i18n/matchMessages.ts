@@ -34,7 +34,7 @@ const en = {
     lockOn: 'Lock vote on {name}',
     locked: 'Locked on {name}',
     clear: 'Clear my vote',
-    hint: 'Nobody sees your pick until the narrator reveals the votes.'
+    hint: 'Nobody sees your pick until the votes are revealed.'
   },
   verdict: {
     leaves: '{name} leaves the village',
@@ -196,7 +196,7 @@ const en = {
     suspect: {
       title: 'Who do you suspect?',
       done: 'Done — the village sleeps…',
-      doneHint: 'Night ends when the narrator calls dawn. Keep a straight face on the call.',
+      doneHint: 'Night ends when dawn comes. Keep a straight face on the call.',
       suspecting: 'You suspect {name}',
       change: 'Change my pick'
     },
@@ -392,7 +392,7 @@ const es: typeof en = {
     lockOn: 'Fijar voto por {name}',
     locked: 'Voto fijado por {name}',
     clear: 'Quitar mi voto',
-    hint: 'Nadie ve tu elección hasta que el narrador revele los votos.'
+    hint: 'Nadie ve tu elección hasta que se revelen los votos.'
   },
   verdict: {
     leaves: '{name} deja la aldea',
@@ -554,7 +554,7 @@ const es: typeof en = {
     suspect: {
       title: '¿De quién sospechas?',
       done: 'Listo — la aldea duerme…',
-      doneHint: 'La noche termina cuando el narrador anuncia el amanecer. Pon cara de póker.',
+      doneHint: 'La noche termina cuando llega el amanecer. Pon cara de póker.',
       suspecting: 'Sospechas de {name}',
       change: 'Cambiar mi elección'
     },

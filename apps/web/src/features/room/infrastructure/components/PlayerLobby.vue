@@ -96,7 +96,7 @@ const leave = async () => {
         v-for="member in snapshot.members"
         :key="member.id"
         class="prow lobby-row"
-        :class="{ 'is-narrator': member.isNarrator, 'is-me': member.id === memberId }"
+        :class="{ 'is-narrator': member.isHost, 'is-me': member.id === memberId }"
       >
         <LunaAvatar
           :avatar="member.avatar"
@@ -105,16 +105,16 @@ const leave = async () => {
           :you="member.id === memberId"
           :bot="member.bot !== null"
           :offline="!member.connected"
-          :ring="member.isNarrator ? 'var(--moon)' : undefined"
+          :ring="member.isHost ? 'var(--moon)' : undefined"
         />
         <b class="lobby-member">
           {{ member.name }}
-          <span v-if="member.isNarrator" class="t-small t-muted">· {{ t('room.lobby.narrator') }}</span>
+          <span v-if="member.isHost" class="t-small t-muted">· {{ t(`room.lobby.hostRoles.${snapshot.settings.narration}`) }}</span>
           <span v-else-if="member.bot" class="t-small t-muted">· {{ t(`room.bots.personalities.${member.bot.personality}`) }}</span>
           <span v-else-if="!member.connected" class="t-small t-muted">· {{ t('room.lobby.reconnecting') }}</span>
           <span v-else-if="member.id === memberId" class="t-small lobby-you">· {{ t('room.lobby.you') }}</span>
         </b>
-        <LunaIcon v-if="member.isNarrator" name="quill" class="lobby-quill" />
+        <LunaIcon v-if="member.isHost" name="quill" class="lobby-quill" />
         <LunaIcon v-else-if="!member.connected" name="wifi-off" class="lobby-offline" />
         <span v-else-if="member.ready" class="sbadge is-ok"><LunaIcon name="check" size="sm" />{{ t('room.lobby.ready') }}</span>
         <span v-else class="sbadge"><LunaIcon name="hourglass" size="sm" />{{ t('room.lobby.notYet') }}</span>
@@ -126,7 +126,7 @@ const leave = async () => {
       <span class="firefly lobby-firefly-a" aria-hidden="true" />
       <span class="firefly lobby-firefly-b" aria-hidden="true" />
       <div class="lobby-footer-content">
-        <span class="t-story t-center lobby-waiting">{{ t('room.lobby.waiting') }}</span>
+        <span class="t-story t-center lobby-waiting">{{ t(`room.lobby.waiting.${snapshot.settings.narration}`) }}</span>
         <div class="dock lobby-dock">
           <span class="h3 lobby-dock-label">{{ t('room.lobby.imReady') }}</span>
           <LunaToggle v-model="ready" :label="t('room.lobby.imReady')" />

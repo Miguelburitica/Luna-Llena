@@ -15,6 +15,7 @@ import { createMatchUseCases } from '../../features/match/application/matchUseCa
 import { InMemoryMatchRepository } from '../../features/match/infrastructure/InMemoryMatchRepository'
 import { registerMatchHandlers } from '../../features/match/infrastructure/registerMatchHandlers'
 import { SocketMatchPublisher } from '../../features/match/infrastructure/SocketMatchPublisher'
+import { TimerPhaseAlarm } from '../../features/match/infrastructure/TimerPhaseAlarm'
 import { createModerationUseCases, type ModerationUseCases } from '../../features/moderation/application/moderationUseCases'
 import type { ContentClassifier } from '../../features/moderation/application/ports'
 import { blockedByWordList } from '../../features/moderation/domain/wordList'
@@ -112,12 +113,14 @@ export const startServer = ({
     }
   })
 
+  const alarm = new TimerPhaseAlarm(() => clock.now())
   const matchUseCases = createMatchUseCases({
     matches: new InMemoryMatchRepository(),
     publisher: new BotAwareMatchPublisher(new SocketMatchPublisher(io), bots.get),
     clock,
     random,
-    ids: new CryptoIdGenerator()
+    ids: new CryptoIdGenerator(),
+    alarm
   })
 
   const chatUseCases = createChatUseCases({
@@ -210,6 +213,7 @@ export const startServer = ({
           new Promise((closed) => {
             sweeper.stop()
             lobby.stop()
+            alarm.stop()
             void io.close(() => closed())
           })
       })

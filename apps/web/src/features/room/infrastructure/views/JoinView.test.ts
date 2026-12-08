@@ -25,6 +25,16 @@ describe('JoinView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/room/LUNA42'))
   })
 
+  it('says when the room has no narrator', async () => {
+    const { wrapper } = await mountRoomView(JoinView, {
+      path: '/join/LUNA42',
+      seed: async ({ gateway }) => {
+        gateway.answer('lookUp', ok(summaryOf({ narration: 'automatic' })))
+      }
+    })
+    expect(wrapper.text()).toContain('Hosted by Nico · no narrator · Classic')
+  })
+
   it('shows the normal join form for a room other than the saved seat', async () => {
     const { wrapper } = await mountRoomView(JoinView, { path: '/join/NUBE77', stored: caroSeat })
     expect(wrapper.text()).not.toContain('Your seat is waiting')

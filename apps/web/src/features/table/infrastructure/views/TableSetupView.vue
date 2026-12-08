@@ -109,7 +109,7 @@ const deal = async () => {
         <div class="panel-h">
           <div>
             <h2 class="h2">{{ t('room.setup.timers') }}</h2>
-            <span class="t-small t-muted">{{ t('room.setup.timersHint') }}</span>
+            <span class="t-small t-muted">{{ t('room.setup.timersHints.narrator') }}</span>
           </div>
         </div>
         <div v-for="phase in TIMER_PHASES" :key="phase" class="table-setup-timer stack-on-phone">

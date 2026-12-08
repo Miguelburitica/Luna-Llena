@@ -7,6 +7,13 @@ export const PHASE_TIMERS: Readonly<Partial<Record<Phase, TimerPhase>>> = { nigh
 
 export const TIMER_EXTENSION_SECONDS = 30
 
+export const AUTOMATIC_PACING = {
+  dawnSeconds: 10,
+  executionSeconds: 15,
+  settledSeconds: 5,
+  revengeSeconds: 30
+} as const
+
 export const MATCH_ERROR_CODES = [
   'match-not-found',
   'session-invalid',

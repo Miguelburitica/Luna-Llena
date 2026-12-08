@@ -17,7 +17,7 @@ describe('AddBot', () => {
     for (let count = 0; count < 3; count += 1) unwrap(await useCases.addBot.execute(narrator, {}))
     const members = publisher.latest?.members ?? []
     const bots = members.filter((member) => member.bot !== null)
-    expect(members.filter((member) => !member.isNarrator)).toHaveLength(6)
+    expect(members.filter((member) => !member.isHost)).toHaveLength(6)
     expect(bots.map((bot) => bot.name)).toEqual(['Aureliano', 'José Arcadio', 'Úrsula'])
     expect(publisher.latest?.botCast).toBe('solitude')
     expect(bots.every((bot) => bot.ready && bot.connected && bot.avatar !== null)).toBe(true)

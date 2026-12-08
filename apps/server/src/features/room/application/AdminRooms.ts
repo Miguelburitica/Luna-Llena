@@ -12,7 +12,7 @@ export class AdminRooms {
     return (await this.rooms.all()).map((room) => ({
       code: room.code.value,
       name: room.name.value,
-      narratorName: room.narrator.name.value,
+      narratorName: room.host.name.value,
       visibility: room.visibility,
       status: room.status,
       playerCount: room.players.length,

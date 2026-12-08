@@ -4,7 +4,7 @@ export const memberView = (name: string, overrides: Partial<MemberView> = {}): M
   id: `id-${name}`,
   name,
   avatar: null,
-  isNarrator: false,
+  isHost: false,
   bot: null,
   ready: false,
   connected: true,
@@ -19,7 +19,7 @@ export const snapshotOf = (overrides: Partial<RoomSnapshot> = {}): RoomSnapshot 
   visibility: 'private',
   voiceCallUrl: null,
   settings: DEFAULT_ROOM_SETTINGS,
-  members: [memberView('Nico', { isNarrator: true }), memberView('Ana'), memberView('Caro')],
+  members: [memberView('Nico', { isHost: true }), memberView('Ana'), memberView('Caro')],
   botCast: null,
   startReadiness: {
     canStart: false,

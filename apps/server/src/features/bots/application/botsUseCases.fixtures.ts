@@ -14,7 +14,14 @@ import { RecordingChatPublisher } from '../../chat/application/chatUseCases.fixt
 import { InMemoryChatLogRepository } from '../../chat/infrastructure/InMemoryChatLogRepository'
 import { createMatchUseCases } from '../../match/application/matchUseCases'
 import { InMemoryMatchRepository } from '../../match/infrastructure/InMemoryMatchRepository'
-import { asNarrator, asPlayer, openingOf, RecordingMatchPublisher, SEVEN_CARD_DECK } from '../../match/application/matchUseCases.fixtures'
+import {
+  asNarrator,
+  asPlayer,
+  ManualPhaseAlarm,
+  openingOf,
+  RecordingMatchPublisher,
+  SEVEN_CARD_DECK
+} from '../../match/application/matchUseCases.fixtures'
 import type { MatchOpening } from '../../match/application/ports'
 import { NARRATOR_ID, START_TIME } from '@luna/rules/fixtures'
 import type { BotPrompt } from '../domain/botPrompt'
@@ -94,11 +101,11 @@ const snapshotOf = (
   status: RoomSnapshot['status'],
   mutedIds: ReadonlySet<string> = new Set()
 ): RoomSnapshot => {
-  const member = (id: string, isNarrator: boolean): MemberView => ({
+  const member = (id: string, isHost: boolean): MemberView => ({
     id,
     name: NAMES[id] ?? id,
     avatar: null,
-    isNarrator,
+    isHost,
     bot: bots.get(id) ?? null,
     ready: true,
     connected: true,
@@ -143,7 +150,8 @@ export const createBotKit = ({ seed = 7, language = 'en', speech = new ScriptedS
     publisher: new BotAwareMatchPublisher(matchRecorder, botsOf),
     clock,
     random,
-    ids: new SequentialIds()
+    ids: new SequentialIds(),
+    alarm: new ManualPhaseAlarm()
   })
   const chat = createChatUseCases({
     logs: new InMemoryChatLogRepository(),

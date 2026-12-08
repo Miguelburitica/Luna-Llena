@@ -23,6 +23,7 @@ export interface MatchSetup {
   readonly anonymousVotes?: boolean
   readonly lastWords?: boolean
   readonly ghostPowers?: boolean
+  readonly automatic?: boolean
   readonly now?: number
 }
 
@@ -33,11 +34,12 @@ export const beginMatch = ({
   anonymousVotes = false,
   lastWords = false,
   ghostPowers = true,
+  automatic = false,
   now = START_TIME
 }: MatchSetup = {}): Match =>
   Match.begin({
     code: 'LUNA42',
-    narratorId: NARRATOR_ID,
+    narratorId: automatic ? null : NARRATOR_ID,
     seats: seatsOf(roles),
     timers: { ...DEFAULT_ROOM_SETTINGS.timers, ...timers },
     revealRoleOnDeath,

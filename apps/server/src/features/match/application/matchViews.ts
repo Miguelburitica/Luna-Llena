@@ -60,8 +60,8 @@ const pastVisionsOf = (match: Match, seat: Seat): readonly Vision[] =>
     .visionsOf(seat.memberId)
     .filter((vision) => match.phase !== 'night' || vision.round !== match.round)
 
-const toNarratorView = (match: Match, now: number): NarratorMatchView =>
-  narratorViewOf(match, now, chatAccessFor(match, match.narratorId, now))
+const toNarratorView = (match: Match, narratorId: string, now: number): NarratorMatchView =>
+  narratorViewOf(match, now, chatAccessFor(match, narratorId, now))
 
 const packOf = (match: Match, seat: Seat): string[] =>
   seat.role === 'werewolf'
@@ -93,12 +93,15 @@ const toSeatView = (match: Match, seat: Seat, now: number): PlayerMatchView => {
 }
 
 export const toMatchViewFor = (match: Match, memberId: string, now: number): MatchView | undefined => {
-  if (memberId === match.narratorId) return toNarratorView(match, now)
+  if (memberId === match.narratorId) return toNarratorView(match, memberId, now)
   const seat = match.seats.find((candidate) => candidate.memberId === memberId)
   return seat === undefined ? undefined : toSeatView(match, seat, now)
 }
 
+const narratorViewsOf = (match: Match, now: number): MemberMatchView[] =>
+  match.narratorId === null ? [] : [{ memberId: match.narratorId, view: toNarratorView(match, match.narratorId, now) }]
+
 export const toMatchViews = (match: Match, now: number): MemberMatchView[] => [
-  { memberId: match.narratorId, view: toNarratorView(match, now) },
+  ...narratorViewsOf(match, now),
   ...match.seats.map((seat) => ({ memberId: seat.memberId, view: toSeatView(match, seat, now) }))
 ]

@@ -10,6 +10,10 @@ export class ActAtNight {
   ) {}
 
   execute(actor: Actor, input: unknown): Promise<Result<void, MatchError>> {
-    return changeMatchAs(this.access, actor, (match) => match.act(actor.memberId, input, this.random))
+    return changeMatchAs(this.access, actor, (match, now) => {
+      const acted = match.act(actor.memberId, input, this.random)
+      if (acted.ok) match.hurryWhenSettled(now)
+      return acted
+    })
   }
 }

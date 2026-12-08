@@ -5,7 +5,7 @@ import { findActorRoom, saveAndPublish, type RoomAccess } from './roomAccess'
 
 const openingOf = (room: Room): GameOpening => ({
   code: room.code.value,
-  narratorId: room.narrator.id,
+  narratorId: room.narratorId,
   playerIds: room.players.map((player) => player.id),
   deck: room.settings.deck,
   timers: room.settings.timers,

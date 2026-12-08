@@ -48,7 +48,7 @@ export interface Actor {
 
 export interface GameOpening {
   readonly code: string
-  readonly narratorId: string
+  readonly narratorId: string | null
   readonly playerIds: readonly string[]
   readonly deck: Readonly<Record<RoleId, number>>
   readonly timers: Readonly<Record<TimerPhase, number>>

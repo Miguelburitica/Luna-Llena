@@ -38,7 +38,7 @@ export interface MemberChatPermissions {
 }
 
 export interface ChatAudienceDescription {
-  readonly narratorId: string
+  readonly narratorId: string | null
   readonly members: ReadonlyMap<string, MemberChatPermissions>
 }
 

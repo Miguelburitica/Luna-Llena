@@ -10,7 +10,7 @@ describe('CreateRoom', () => {
     expect(session.code).toBe('LUNA42')
     expect(session.token).toMatch(/^id-/)
     expect(session.snapshot.members).toEqual([
-      { id: session.memberId, name: 'Nico', avatar: null, isNarrator: true, bot: null, ready: false, connected: true, muted: false }
+      { id: session.memberId, name: 'Nico', avatar: null, isHost: true, bot: null, ready: false, connected: true, muted: false }
     ])
     expect(session.snapshot.settings.timers).toEqual({ night: 60, day: 180, vote: 60 })
   })
@@ -48,6 +48,7 @@ describe('LookUpRoom', () => {
         code: 'LUNA42',
         name: 'Los Primos',
         narratorName: 'Nico',
+        narration: 'narrator',
         theme: 'classic',
         playerCount: 1,
         capacity: 15,

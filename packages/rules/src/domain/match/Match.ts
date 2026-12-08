@@ -1,4 +1,5 @@
 import {
+  AUTOMATIC_PACING,
   CHAT_LIMITS,
   done,
   GHOST_LIMITS,
@@ -57,7 +58,7 @@ interface RandomNumbers {
 
 export interface MatchOpening {
   readonly code: string
-  readonly narratorId: string
+  readonly narratorId: string | null
   readonly seats: readonly Seat[]
   readonly timers: Readonly<Record<TimerPhase, number>>
   readonly revealRoleOnDeath: boolean
@@ -89,7 +90,7 @@ export class Match {
 
   private constructor(
     readonly code: string,
-    readonly narratorId: string,
+    readonly narratorId: string | null,
     readonly seats: readonly Seat[],
     private readonly timers: Readonly<Record<TimerPhase, number>>,
     readonly revealRoleOnDeath: boolean,
@@ -103,6 +104,15 @@ export class Match {
 
   static begin({ code, narratorId, seats, timers, revealRoleOnDeath, anonymousVotes, lastWords, ghostPowers, now }: MatchOpening): Match {
     return new Match(code, narratorId, seats, timers, revealRoleOnDeath, anonymousVotes, lastWords, ghostPowers, now)
+  }
+
+  get automatic(): boolean {
+    return this.narratorId === null
+  }
+
+  get memberIds(): string[] {
+    const seatIds = this.seats.map((seat) => seat.memberId)
+    return this.narratorId === null ? seatIds : [this.narratorId, ...seatIds]
   }
 
   get phase(): Phase {
@@ -226,6 +236,33 @@ export class Match {
     const authority = this.requireRunningNarrator(actorId)
     if (!authority.ok) return authority
     if (this.revengePending) return err(matchError('revenge-pending'))
+    this.moveOn(now)
+    return done
+  }
+
+  runOutClock(now: number): boolean {
+    if (!this.automatic || this.currentOutcome !== null) return false
+    if (this.currentPhaseEndsAt === null || now < this.currentPhaseEndsAt) return false
+    if (this.revengePending) this.passOnRevenge()
+    if (this.currentPendingWinner !== null) this.finish(this.currentPendingWinner)
+    else this.moveOn(now)
+    return true
+  }
+
+  hurryWhenSettled(now: number): void {
+    if (!this.automatic || this.currentPhaseEndsAt === null || !this.isSettled()) return
+    this.currentPhaseEndsAt = Math.min(this.currentPhaseEndsAt, now + AUTOMATIC_PACING.settledSeconds * 1000)
+  }
+
+  private isSettled(): boolean {
+    const living = this.seats.filter((seat) => seat.alive)
+    if (this.currentPhase === 'night') {
+      return living.every((seat) => this.currentNight.hasActed(seat.memberId, ROLE_CATALOG[seat.role].nightAction))
+    }
+    return this.currentPhase === 'vote' && living.every((seat) => this.voteOf(seat.memberId).locked)
+  }
+
+  private moveOn(now: number): void {
     this.currentRevenge = null
     const index = PHASES.indexOf(this.currentPhase)
     if (this.currentPhase === 'night') this.resolveNight(now)
@@ -235,7 +272,7 @@ export class Match {
     if (this.currentPhase === 'night') this.beginNight()
     if (this.currentPhase === 'vote') this.currentBallot = new Ballot()
     this.currentPhaseEndsAt = this.deadlineFor(this.currentPhase, now)
-    return done
+    if (this.automatic && this.revengePending) this.giveTimeToAim(now)
   }
 
   act(actorId: string, input: unknown, random: RandomNumbers): Result<void, MatchError> {
@@ -298,10 +335,15 @@ export class Match {
   skipRevenge(actorId: string): Result<void, MatchError> {
     const authority = this.requireRunningNarrator(actorId)
     if (!authority.ok) return authority
-    if (this.currentRevenge === null || !this.currentRevenge.pending) return err(matchError('no-revenge'))
+    if (!this.revengePending) return err(matchError('no-revenge'))
+    this.passOnRevenge()
+    return done
+  }
+
+  private passOnRevenge(): void {
+    if (this.currentRevenge === null) return
     this.entries.push({ kind: 'revenge', round: this.currentRound, hunterId: this.currentRevenge.hunterId, targetId: null })
     this.currentRevenge = { ...this.currentRevenge, pending: false }
-    return done
   }
 
   haunt(actorId: string, input: unknown): Result<HauntOutcome, MatchError> {
@@ -384,12 +426,13 @@ export class Match {
     const authority = this.requireRunningNarrator(actorId)
     if (!authority.ok) return authority
     if (this.currentPendingWinner === null) return err(matchError('no-winner-yet'))
-    this.currentOutcome = {
-      winner: this.currentPendingWinner,
-      timeline: [...this.entries],
-      awards: awardsOf(this.entries, this.seats)
-    }
+    this.finish(this.currentPendingWinner)
     return done
+  }
+
+  private finish(winner: TeamId): void {
+    this.currentOutcome = { winner, timeline: [...this.entries], awards: awardsOf(this.entries, this.seats) }
+    this.currentPhaseEndsAt = null
   }
 
   private targetFor(actor: Seat, action: NightAction, targetId: unknown): Seat | undefined {
@@ -434,6 +477,7 @@ export class Match {
     const hunter = fallen.find((seat) => seat.role === 'hunter')
     if (hunter !== undefined && !this.revengePending) {
       this.currentRevenge = { hunterId: hunter.memberId, targetId: null, pending: true }
+      if (this.automatic && now !== null) this.giveTimeToAim(now)
     }
     this.refreshPendingWinner()
   }
@@ -520,10 +564,21 @@ export class Match {
     this.currentNight = new Night()
   }
 
+  private giveTimeToAim(now: number): void {
+    const aimUntil = now + AUTOMATIC_PACING.revengeSeconds * 1000
+    this.currentPhaseEndsAt = Math.max(this.currentPhaseEndsAt ?? aimUntil, aimUntil)
+  }
+
   private deadlineFor(phase: Phase, now: number): number | null {
-    const timerPhase = PHASE_TIMERS[phase]
-    const seconds = timerPhase === undefined ? 0 : this.timers[timerPhase]
+    const seconds = this.secondsOf(phase)
     return seconds > 0 ? now + seconds * 1000 : null
+  }
+
+  private secondsOf(phase: Phase): number {
+    const timerPhase = PHASE_TIMERS[phase]
+    if (timerPhase !== undefined) return this.timers[timerPhase]
+    if (!this.automatic) return 0
+    return phase === 'dawn' ? AUTOMATIC_PACING.dawnSeconds : AUTOMATIC_PACING.executionSeconds
   }
 
   private requireRunningNarrator(actorId: string): Result<void, MatchError> {

@@ -26,6 +26,16 @@ describe('PublicGamesView', () => {
     expect(wrapper.text()).toContain('8 cards')
   })
 
+  it('says when a room has no narrator', async () => {
+    const { wrapper } = await mountRoomView(PublicGamesView, {
+      path: '/games',
+      seed: async ({ publicGames: fake }) => {
+        fake.rooms = [publicCardOf({ narration: 'automatic' })]
+      }
+    })
+    expect(wrapper.text()).toContain('Hosted by Nico · no narrator')
+  })
+
   it('opens the join screen with the code when a joinable room is tapped', async () => {
     const { wrapper, router } = await mountRoomView(PublicGamesView, { path: '/games' })
     await wrapper.find('[data-code="LUNA42"]').trigger('click')

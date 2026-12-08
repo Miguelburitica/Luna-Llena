@@ -28,6 +28,38 @@ describe('RoomSetupView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/room/LUNA42'))
   })
 
+  it('creates a room nobody narrates', async () => {
+    const { wrapper, gateway } = await mountRoomView(RoomSetupView, { path: '/host' })
+    expect(wrapper.text()).toContain('Who narrates?')
+    const [roomName, narratorName] = wrapper.findAll('input.input')
+    await roomName?.setValue('Los Primos')
+    await narratorName?.setValue('Nico')
+    await wrapper.findAll('[role="radio"]').find((option) => option.text() === 'Nobody, I play too')?.trigger('click')
+    expect(wrapper.text()).toContain('You play like everyone else and the game paces itself')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(gateway.calls.at(-1)).toMatchObject({ command: 'createRoom', input: { settings: { narration: 'automatic' } } })
+  })
+
+  it('turns the timers on and hides Off when nobody narrates', async () => {
+    const { wrapper, gateway } = await mountRoomView(RoomSetupView, { path: '/host' })
+    const [roomName, narratorName] = wrapper.findAll('input.input')
+    await roomName?.setValue('Los Primos')
+    await narratorName?.setValue('Nico')
+    const radios = () => wrapper.findAll('[role="radio"]')
+    await radios().filter((option) => option.text() === 'Off')[1]?.trigger('click')
+    expect(radios().filter((option) => option.text() === 'Off')).toHaveLength(3)
+    await radios().find((option) => option.text() === 'Nobody, I play too')?.trigger('click')
+    expect(radios().filter((option) => option.text() === 'Off')).toHaveLength(0)
+    expect(wrapper.text()).toContain('The game moves on when time runs out')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(gateway.calls.at(-1)).toMatchObject({
+      command: 'createRoom',
+      input: { settings: { narration: 'automatic', timers: DEFAULT_ROOM_SETTINGS.timers } }
+    })
+  })
+
   it('creates a public room when the host picks Public', async () => {
     const { wrapper, gateway } = await mountRoomView(RoomSetupView, { path: '/host' })
     expect(wrapper.text()).toContain('Who can find this room?')

@@ -23,6 +23,12 @@ export interface MatchPublisher {
   cue(code: string, memberIds: readonly string[], effect: CueEffect): void
 }
 
+export interface PhaseAlarm {
+  set(code: string, at: number): void
+  clear(code: string): void
+  listen(ring: (code: string) => void): void
+}
+
 export interface Actor {
   readonly code: string
   readonly memberId: string
@@ -30,7 +36,7 @@ export interface Actor {
 
 export interface MatchOpening {
   readonly code: string
-  readonly narratorId: string
+  readonly narratorId: string | null
   readonly playerIds: readonly string[]
   readonly deck: Readonly<Record<RoleId, number>>
   readonly timers: Readonly<Record<TimerPhase, number>>

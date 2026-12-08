@@ -1,4 +1,4 @@
-import { ok, type MatchPlayerView, type MatchView, type MemberView } from '@luna/contracts'
+import { DEFAULT_ROOM_SETTINGS, ok, type MatchPlayerView, type MatchView, type MemberView, type Narration } from '@luna/contracts'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createApp, type Component } from 'vue'
@@ -21,7 +21,7 @@ import { matchRoutes } from './matchRoutes'
 export const PLAYER_NAMES = ['Ana', 'Juan', 'Marta', 'Luis', 'Sofi', 'Caro', 'Tato', 'Pipe']
 
 export const rosterMembers = (bots: readonly string[] = []): MemberView[] => [
-  memberView('Nico', { isNarrator: true, avatar: 'nico' }),
+  memberView('Nico', { isHost: true, avatar: 'nico' }),
   ...PLAYER_NAMES.map((name) =>
     memberView(name, { ready: true, bot: bots.includes(name) ? { personality: 'chaos', difficulty: 'normal' } : null })
   )
@@ -40,6 +40,7 @@ interface MountOptions {
   readonly voiceCallUrl?: string | null
   readonly bots?: readonly string[]
   readonly preload?: boolean
+  readonly narration?: Narration
   readonly resume?: boolean
   readonly atmosphereSettings?: AtmosphereSettings
   readonly configure?: (gateways: { matches: FakeMatchGateway; rooms: FakeRoomGateway; chats: FakeChatGateway }) => void
@@ -47,7 +48,7 @@ interface MountOptions {
 
 export const mountMatchView = async (
   component: Component,
-  { path = '/room/LUNA42/game', props = {}, view = playerViewOf(), memberId = 'id-Ana', voiceCallUrl = null, bots = [], preload = true, resume = false, atmosphereSettings, configure }: MountOptions = {}
+  { path = '/room/LUNA42/game', props = {}, view = playerViewOf(), memberId = 'id-Ana', voiceCallUrl = null, bots = [], preload = true, narration = 'narrator', resume = false, atmosphereSettings, configure }: MountOptions = {}
 ) => {
   const rooms = new FakeRoomGateway()
   const matches = new FakeMatchGateway(view)
@@ -62,7 +63,7 @@ export const mountMatchView = async (
   for (const key of Object.getOwnPropertySymbols(provide)) host.provide(key, provide[key])
   const room = host.runWithContext(() => useRoomStore())
   const match = host.runWithContext(() => useMatchStore())
-  const session = sessionFor(memberId, snapshotOf({ status: 'in-game', voiceCallUrl, members: rosterMembers(bots) }))
+  const session = sessionFor(memberId, snapshotOf({ status: 'in-game', voiceCallUrl, members: rosterMembers(bots), settings: { ...DEFAULT_ROOM_SETTINGS, narration } }))
   if (resume) {
     sessions.save({ code: session.code, memberId, token: session.token })
     rooms.answer('resume', ok(session))
