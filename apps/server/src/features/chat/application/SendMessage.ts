@@ -24,8 +24,8 @@ const requireWritable = (permissions: MemberChatPermissions, channel: unknown): 
   return err(chatError(permissions.closed.includes(channel) ? 'chat-closed' : 'chat-forbidden'))
 }
 
-const kindOf = (isNarrator: boolean, channel: ChatChannel, permissions: MemberChatPermissions): MessageKind => {
-  if (isNarrator) return 'narrator'
+const kindOf = (isHost: boolean, channel: ChatChannel, permissions: MemberChatPermissions): MessageKind => {
+  if (isHost) return 'narrator'
   return channel === 'village' && permissions.lastWordsUntil !== null ? 'last-words' : 'player'
 }
 

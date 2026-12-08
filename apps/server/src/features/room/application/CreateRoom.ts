@@ -75,7 +75,7 @@ export class CreateRoom {
       narrator: { id: this.ids.next(), token: this.ids.next(), name: narratorName.value, client }
     })
     await saveAndPublish(this.access, room)
-    return ok(toRoomSession(room, room.narrator))
+    return ok(toRoomSession(room, room.host))
   }
 
   private async publicRoomsOpenedFrom(client: ClientIdentity): Promise<number> {

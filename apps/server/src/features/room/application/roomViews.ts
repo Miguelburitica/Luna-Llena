@@ -2,13 +2,13 @@ import { ROOM_LIMITS, type MemberView, type RoomSession, type RoomSnapshot, type
 import type { Member } from '../domain/Member'
 import type { Room } from '../domain/Room'
 
-const toMemberView = (member: Member): MemberView => ({
+const toMemberView = (room: Room, member: Member): MemberView => ({
   id: member.id,
   name: member.name.value,
   avatar: member.avatar,
-  isNarrator: member.isNarrator,
+  isHost: member.isHost,
   bot: member.bot,
-  ready: member.ready,
+  ready: member.ready || (member.isHost && room.hostPlays),
   connected: member.connected,
   muted: member.muted
 })
@@ -23,9 +23,10 @@ export const toRoomSnapshot = (room: Room): RoomSnapshot => ({
     timers: room.settings.timers,
     houseRules: room.settings.houseRules,
     deck: room.settings.deck,
-    botLanguage: room.settings.botLanguage
+    botLanguage: room.settings.botLanguage,
+    narration: room.settings.narration
   },
-  members: room.members.map(toMemberView),
+  members: room.members.map((member) => toMemberView(room, member)),
   botCast: room.botCast,
   startReadiness: room.startReadiness,
   voiceCallUrl: room.voiceCall?.value ?? null
@@ -34,7 +35,8 @@ export const toRoomSnapshot = (room: Room): RoomSnapshot => ({
 export const toRoomSummary = (room: Room): RoomSummary => ({
   code: room.code.value,
   name: room.name.value,
-  narratorName: room.narrator.name.value,
+  narratorName: room.host.name.value,
+  narration: room.settings.narration,
   theme: room.settings.theme,
   playerCount: room.players.length,
   capacity: ROOM_LIMITS.maxPlayers,

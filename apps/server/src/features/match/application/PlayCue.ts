@@ -14,8 +14,7 @@ export class PlayCue {
     if (!match.ok) return match
     const cue = match.value.validateCue(actor.memberId, input)
     if (!cue.ok) return cue
-    const memberIds = [match.value.narratorId, ...match.value.seats.map((seat) => seat.memberId)]
-    this.access.publisher.cue(match.value.code, memberIds, {
+    this.access.publisher.cue(match.value.code, match.value.memberIds, {
       ...cue.value,
       id: this.ids.next(),
       sentAt: this.access.clock.now()

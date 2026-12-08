@@ -9,7 +9,7 @@ const players = ['Ana', 'Juan', 'Marta', 'Luis', 'Sofi', 'Caro', 'Tato'].map((na
 describe('NarratorLobby', () => {
   it('lists the unmet start conditions and keeps Start disabled', async () => {
     const snapshot = snapshotOf({
-      members: [memberView('Nico', { isNarrator: true }), ...players],
+      members: [memberView('Nico', { isHost: true }), ...players],
       startReadiness: {
         canStart: false,
         unmet: ['deck-mismatch', 'players-not-ready'],
@@ -28,7 +28,7 @@ describe('NarratorLobby', () => {
 
   it('starts the game when the room can start', async () => {
     const snapshot = snapshotOf({
-      members: [memberView('Nico', { isNarrator: true }), ...players],
+      members: [memberView('Nico', { isHost: true }), ...players],
       startReadiness: { canStart: true, unmet: [], notReadyMemberIds: [], playerCount: 7, deckSize: 7 }
     })
     const { wrapper, gateway } = await mountRoomView(NarratorLobby, { props: { snapshot, memberId: 'id-Nico' } })
@@ -57,7 +57,7 @@ describe('NarratorLobby', () => {
 
   it('fills in the suggested deck for the players in the room', async () => {
     const snapshot = snapshotOf({
-      members: [memberView('Nico', { isNarrator: true }), ...players],
+      members: [memberView('Nico', { isHost: true }), ...players],
       startReadiness: { canStart: false, unmet: ['deck-mismatch'], notReadyMemberIds: [], playerCount: 7, deckSize: 8 }
     })
     const { wrapper, gateway } = await mountRoomView(NarratorLobby, { props: { snapshot, memberId: 'id-Nico' } })
@@ -74,7 +74,7 @@ describe('NarratorLobby', () => {
 
   it('flags a deck without wolves before the start', async () => {
     const snapshot = snapshotOf({
-      members: [memberView('Nico', { isNarrator: true }), ...players],
+      members: [memberView('Nico', { isHost: true }), ...players],
       startReadiness: { canStart: false, unmet: ['no-wolves'], notReadyMemberIds: [], playerCount: 7, deckSize: 7 }
     })
     const { wrapper } = await mountRoomView(NarratorLobby, { props: { snapshot, memberId: 'id-Nico' } })
@@ -83,7 +83,7 @@ describe('NarratorLobby', () => {
   })
 
   it('adds a bot with the picked personality and difficulty', async () => {
-    const snapshot = snapshotOf({ members: [memberView('Nico', { isNarrator: true }), memberView('Ana')] })
+    const snapshot = snapshotOf({ members: [memberView('Nico', { isHost: true }), memberView('Ana')] })
     const { wrapper, gateway } = await mountRoomView(NarratorLobby, { props: { snapshot, memberId: 'id-Nico' } })
     const panel = wrapper.find('.bot-panel')
     await panel.findAll('.chip').find((chip) => chip.text() === 'Detective')?.trigger('click')
@@ -93,7 +93,7 @@ describe('NarratorLobby', () => {
   })
 
   it('lets surprise me leave the personality to chance', async () => {
-    const snapshot = snapshotOf({ members: [memberView('Nico', { isNarrator: true })] })
+    const snapshot = snapshotOf({ members: [memberView('Nico', { isHost: true })] })
     const { wrapper, gateway } = await mountRoomView(NarratorLobby, { props: { snapshot, memberId: 'id-Nico' } })
     await wrapper.find('.bot-add').trigger('click')
     expect(gateway.calls.find((call) => call.command === 'addBot')?.input).toEqual({ difficulty: 'normal' })
@@ -101,7 +101,7 @@ describe('NarratorLobby', () => {
 
   it('labels bots and removes them without asking', async () => {
     const bot = memberView('Moco-Bot', { ready: true, bot: { personality: 'chaos', difficulty: 'easy' } })
-    const snapshot = snapshotOf({ members: [memberView('Nico', { isNarrator: true }), bot], botCast: 'quixote' })
+    const snapshot = snapshotOf({ members: [memberView('Nico', { isHost: true }), bot], botCast: 'quixote' })
     const { wrapper, gateway } = await mountRoomView(NarratorLobby, { props: { snapshot, memberId: 'id-Nico' } })
     const row = wrapper.findAll('.pcard').find((card) => card.text().includes('Moco-Bot'))
     expect(row?.find('.bot-tag').text()).toBe('BOT')
@@ -112,7 +112,7 @@ describe('NarratorLobby', () => {
   })
 
   it('switches the bots to English', async () => {
-    const snapshot = snapshotOf({ members: [memberView('Nico', { isNarrator: true })] })
+    const snapshot = snapshotOf({ members: [memberView('Nico', { isHost: true })] })
     const { wrapper, gateway } = await mountRoomView(NarratorLobby, { props: { snapshot, memberId: 'id-Nico' } })
     await wrapper.findAll('.bot-panel .seg button').find((option) => option.text() === 'English')?.trigger('click')
     expect(gateway.calls.find((call) => call.command === 'updateSettings')?.input).toEqual({ botLanguage: 'en' })

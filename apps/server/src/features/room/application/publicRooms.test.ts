@@ -22,6 +22,7 @@ describe('Room visibility', () => {
         code: session.code,
         name: 'Los Primos',
         narratorName: 'Nico',
+        narration: 'narrator',
         playerCount: 0,
         capacity: 15,
         botCount: 0,

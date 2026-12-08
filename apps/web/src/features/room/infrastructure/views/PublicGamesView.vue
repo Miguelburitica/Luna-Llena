@@ -90,7 +90,7 @@ const confirmReport = async () => {
             <div class="games-card-info">
               <div class="h3 games-card-name">{{ room.name }}</div>
               <div class="t-small t-muted games-card-meta">
-                <LunaIcon name="quill" size="sm" />{{ t('room.publicGames.narratedBy', { name: room.narratorName }) }}
+                <LunaIcon name="quill" size="sm" />{{ t(`room.publicGames.bylines.${room.narration}`, { name: room.narratorName }) }}
               </div>
               <div class="games-card-facts t-small t-muted">
                 <span class="sbadge" :class="statusBadgeClassOf(room.status)">{{ t(`room.publicGames.status.${room.status}`) }}</span>

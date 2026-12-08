@@ -6,6 +6,7 @@ const card = (code: string, status: PublicRoomCard['status']): PublicRoomCard =>
   code,
   name: code,
   narratorName: 'Nico',
+  narration: 'narrator',
   playerCount: 3,
   capacity: 15,
   botCount: 0,

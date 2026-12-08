@@ -13,10 +13,11 @@ import { DiscardMatch } from './DiscardMatch'
 import { Haunt } from './Haunt'
 import { IsMatchOver } from './IsMatchOver'
 import { KeepPlaying } from './KeepPlaying'
-import type { MatchPublisher, MatchRepository } from './ports'
+import type { MatchPublisher, MatchRepository, PhaseAlarm } from './ports'
 import { LockVote } from './LockVote'
 import { PlayCue } from './PlayCue'
 import { RepublishMatch } from './RepublishMatch'
+import { RunOutClock } from './RunOutClock'
 import { SetAlive } from './SetAlive'
 import { SkipRevenge } from './SkipRevenge'
 import { StartMatch } from './StartMatch'
@@ -29,10 +30,13 @@ export interface MatchDependencies {
   readonly clock: Clock
   readonly random: RandomSource
   readonly ids: IdGenerator
+  readonly alarm: PhaseAlarm
 }
 
-export const createMatchUseCases = ({ matches, publisher, clock, random, ids }: MatchDependencies) => {
-  const access = { matches, publisher, clock }
+export const createMatchUseCases = ({ matches, publisher, clock, random, ids, alarm }: MatchDependencies) => {
+  const access = { matches, publisher, clock, alarm }
+  const runOutClock = new RunOutClock(access)
+  alarm.listen((code) => void runOutClock.execute(code))
   return {
     startMatch: new StartMatch(access, random),
     syncMatch: new SyncMatch(access),
@@ -52,7 +56,8 @@ export const createMatchUseCases = ({ matches, publisher, clock, random, ids }: 
     playCue: new PlayCue(access, ids),
     closeLastWords: new CloseLastWords(access),
     isMatchOver: new IsMatchOver(matches),
-    discardMatch: new DiscardMatch(matches),
+    discardMatch: new DiscardMatch(matches, alarm),
+    runOutClock,
     republishMatch: new RepublishMatch(access)
   }
 }

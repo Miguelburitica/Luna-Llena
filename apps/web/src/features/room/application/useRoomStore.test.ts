@@ -1,4 +1,4 @@
-import { err, ok } from '@luna/contracts'
+import { DEFAULT_ROOM_SETTINGS, err, ok } from '@luna/contracts'
 import { describe, expect, it } from 'vitest'
 import { snapshotOf } from '../domain/snapshot.fixtures'
 import { sessionFor } from './RoomGateway.fixtures'
@@ -12,7 +12,16 @@ describe('room store', () => {
     const result = await store.createRoom({ roomName: 'Los Primos', narratorName: 'Nico' })
     expect(result.ok).toBe(true)
     expect(store.isNarrator).toBe(true)
+    expect(store.isHost).toBe(true)
     expect(sessions.stored).toEqual({ code: 'LUNA42', memberId: 'id-Nico', token: 'token-id-Nico' })
+  })
+
+  it('treats the host of a room without a narrator as a playing host', async () => {
+    const { store, gateway } = createRoomTestApp()
+    gateway.answer('createRoom', ok(sessionFor('id-Nico', snapshotOf({ settings: { ...DEFAULT_ROOM_SETTINGS, narration: 'automatic' } }))))
+    await store.createRoom({ roomName: 'Los Primos', narratorName: 'Nico' })
+    expect(store.isHost).toBe(true)
+    expect(store.isNarrator).toBe(false)
   })
 
   it('normalizes the code before joining', async () => {

@@ -16,6 +16,9 @@ export const TIMER_PHASES = Object.keys(TIMER_OPTIONS) as TimerPhase[]
 export const HOUSE_RULE_IDS = ['ghostPowers', 'lastWords', 'revealRoleOnDeath', 'anonymousVotes'] as const
 export type HouseRuleId = (typeof HOUSE_RULE_IDS)[number]
 
+export const NARRATIONS = ['narrator', 'automatic'] as const
+export type Narration = (typeof NARRATIONS)[number]
+
 export const ROOM_STATUSES = ['lobby', 'in-game'] as const
 export type RoomStatus = (typeof ROOM_STATUSES)[number]
 

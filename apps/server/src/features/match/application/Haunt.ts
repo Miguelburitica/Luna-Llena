@@ -5,12 +5,13 @@ import { findActorMatch, saveAndPublish, type MatchAccess } from './matchAccess'
 import type { Actor, HauntDelivery } from './ports'
 
 const deliveriesOf = (match: Match, outcome: HauntOutcome, shared: HauntEffect): HauntDelivery[] => {
-  const narrator: HauntDelivery = { memberId: match.narratorId, effect: { ...shared, ghostId: outcome.ghostId } }
+  const narrator: HauntDelivery[] =
+    match.narratorId === null ? [] : [{ memberId: match.narratorId, effect: { ...shared, ghostId: outcome.ghostId } }]
   if (outcome.targetId !== null) {
-    return [{ memberId: outcome.targetId, effect: shared }, narrator]
+    return [{ memberId: outcome.targetId, effect: shared }, ...narrator]
   }
   const everyone = match.seats.map((seat) => ({ memberId: seat.memberId, effect: shared }))
-  return [narrator, ...everyone]
+  return [...narrator, ...everyone]
 }
 
 export class Haunt {

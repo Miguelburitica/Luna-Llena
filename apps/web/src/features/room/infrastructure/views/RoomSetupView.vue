@@ -2,6 +2,7 @@
 import {
   DEFAULT_ROOM_SETTINGS,
   HOUSE_RULE_IDS,
+  NARRATIONS,
   PLAYABLE_THEME_IDS,
   ROOM_LIMITS,
   ROOM_VISIBILITIES,
@@ -10,6 +11,7 @@ import {
   TIMER_PHASES,
   type BotLanguage,
   type HouseRuleId,
+  type Narration,
   type RoleId,
   type RoomSettingsView,
   type RoomVisibility,
@@ -26,7 +28,7 @@ import LunaToggle from '@/shared/infrastructure/ui/components/LunaToggle.vue'
 import { useRoomAction } from '../../application/useRoomAction'
 import { useRoomEntry } from '../../application/useRoomEntry'
 import { useRoomStore } from '../../application/useRoomStore'
-import { deckSizeOf, timerLabelOf } from '../../domain/lobby'
+import { deckSizeOf, settingsForNarration, timerChoicesFor, timerLabelOf } from '../../domain/lobby'
 import { normalizeRoomCode } from '../../domain/roomCode'
 import DeckBuilder from '../components/DeckBuilder.vue'
 import RoomFailureMessage from '../components/RoomFailureMessage.vue'
@@ -53,7 +55,8 @@ const draftOf = (settings: RoomSettingsView) => ({
   timers: { ...settings.timers } as Record<TimerPhase, number>,
   houseRules: { ...settings.houseRules } as Record<HouseRuleId, boolean>,
   deck: { ...settings.deck } as Record<RoleId, number>,
-  botLanguage: settings.botLanguage as BotLanguage
+  botLanguage: settings.botLanguage as BotLanguage,
+  narration: settings.narration as Narration
 })
 
 const draft = reactive(draftOf(DEFAULT_ROOM_SETTINGS))
@@ -67,7 +70,7 @@ if (editing) {
   watch(
     () => store.me,
     (me) => {
-      if (me !== null && !me.isNarrator) void router.replace({ name: 'lobby', params: { code: code.value } })
+      if (me !== null && !me.isHost) void router.replace({ name: 'lobby', params: { code: code.value } })
     },
     { immediate: true }
   )
@@ -85,8 +88,16 @@ if (editing) {
   )
 }
 
+const narrationOptions = computed(() =>
+  NARRATIONS.map((value) => ({ value, label: t(`room.setup.narrations.${value}`) }))
+)
+const narration = computed<Narration>({
+  get: () => draft.narration,
+  set: (value) => adopt(settingsForNarration(draft, value))
+})
+
 const timerOptions = (phase: TimerPhase) =>
-  TIMER_OPTIONS[phase].map((seconds) => {
+  timerChoicesFor(TIMER_OPTIONS[phase], draft.narration).map((seconds) => {
     const label = timerLabelOf(seconds)
     return {
       value: seconds,
@@ -176,6 +187,12 @@ const cancelTarget = computed(() => (editing ? { name: 'lobby', params: { code: 
             </div>
           </section>
 
+          <section class="panel setup-narration">
+            <div class="panel-h"><h2 class="h3">{{ t('room.setup.narration') }}</h2></div>
+            <LunaSegmented v-model="narration" :options="narrationOptions" :label="t('room.setup.narration')" />
+            <span class="t-small t-muted">{{ t(`room.setup.narrationHints.${draft.narration}`) }}</span>
+          </section>
+
           <section class="panel">
             <div class="panel-h"><h2 class="h3">{{ t('room.setup.theme') }}</h2></div>
             <div class="setup-themes">
@@ -204,7 +221,7 @@ const cancelTarget = computed(() => (editing ? { name: 'lobby', params: { code: 
           <section class="panel">
             <div class="panel-h">
               <h2 class="h3">{{ t('room.setup.timers') }}</h2>
-              <span class="t-small t-muted">{{ t('room.setup.timersHint') }}</span>
+              <span class="t-small t-muted">{{ t(`room.setup.timersHints.${draft.narration}`) }}</span>
             </div>
             <div v-for="phase in TIMER_PHASES" :key="phase" class="row-set stack-on-phone">
               <span class="setup-row-label"><LunaIcon :name="phaseIcons[phase]" />{{ t(`room.setup.phases.${phase}`) }}</span>
@@ -285,7 +302,8 @@ const cancelTarget = computed(() => (editing ? { name: 'lobby', params: { code: 
   gap: 24px;
 }
 
-.setup-names {
+.setup-names,
+.setup-narration {
   display: flex;
   flex-direction: column;
   gap: 16px;

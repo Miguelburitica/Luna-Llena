@@ -66,7 +66,7 @@ export class Room {
   private currentBotCast: BotCastId | null = null
   private readonly reporters = new Set<string>()
   private readonly barredDevices = new Set<string>()
-  private narratorAwaySince: number | null = null
+  private hostAwaySince: number | null = null
   private humansAwaySince: number | null = null
   private lastChangedAt: number
 
@@ -112,7 +112,7 @@ export class Room {
   }
 
   get isListed(): boolean {
-    return this.isPublic && this.narrator.connected && !this.isHidden
+    return this.isPublic && this.host.connected && !this.isHidden
   }
 
   touch(now: number): void {
@@ -120,7 +120,7 @@ export class Room {
   }
 
   abandonment(now: number): Abandonment | null {
-    if (this.narratorAwaySince !== null && now - this.narratorAwaySince >= ROOM_CLEANUP.narratorAwayMinutes * MINUTE) {
+    if (this.hostAwaySince !== null && now - this.hostAwaySince >= ROOM_CLEANUP.narratorAwayMinutes * MINUTE) {
       return 'narrator-gone'
     }
     if (this.humansAwaySince !== null && now - this.humansAwaySince >= ROOM_CLEANUP.noHumansMinutes * MINUTE) {
@@ -155,14 +155,26 @@ export class Room {
     return this.seats
   }
 
-  get narrator(): Member {
-    const narrator = this.seats.find((member) => member.isNarrator)
-    if (narrator === undefined) throw new Error('A room always has a narrator')
-    return narrator
+  get host(): Member {
+    const host = this.seats.find((member) => member.isHost)
+    if (host === undefined) throw new Error('A room always has a host')
+    return host
+  }
+
+  get hostPlays(): boolean {
+    return this.currentSettings.narration === 'automatic'
+  }
+
+  get narratorId(): string | null {
+    return this.hostPlays ? null : this.host.id
   }
 
   get players(): readonly Member[] {
-    return this.seats.filter((member) => !member.isNarrator)
+    return this.hostPlays ? this.seats : this.guests
+  }
+
+  private get guests(): readonly Member[] {
+    return this.seats.filter((member) => !member.isHost)
   }
 
   get isAcceptingPlayers(): boolean {
@@ -226,8 +238,8 @@ export class Room {
   mute(actorId: string, targetId: unknown, muted: unknown): Result<Member, RoomError> {
     const member = this.requireMember(actorId)
     if (!member.ok) return member
-    if (!member.value.isNarrator) return err(roomError('not-narrator'))
-    const target = this.players.find((player) => player.id === targetId)
+    if (!member.value.isHost) return err(roomError('not-narrator'))
+    const target = this.guests.find((player) => player.id === targetId)
     if (target === undefined) return err(roomError('member-not-found'))
     target.muted = muted === true
     return ok(target)
@@ -240,7 +252,7 @@ export class Room {
   removeBot(actorId: string, memberId: unknown): Result<Member, RoomError> {
     const authority = this.requireNarratorInLobby(actorId)
     if (!authority.ok) return authority
-    const target = this.players.find((player) => player.id === memberId)
+    const target = this.guests.find((player) => player.id === memberId)
     if (target === undefined) return err(roomError('member-not-found'))
     if (!target.isBot) return err(roomError('not-a-bot'))
     this.removeSeat(target)
@@ -251,7 +263,7 @@ export class Room {
     const member = this.seats.find((seat) => seat.holdsToken(token))
     if (member === undefined) return err(roomError('session-invalid'))
     member.connected = true
-    if (member.isNarrator) this.narratorAwaySince = null
+    if (member.isHost) this.hostAwaySince = null
     this.humansAwaySince = null
     return ok(member)
   }
@@ -260,7 +272,7 @@ export class Room {
     const member = this.memberWithId(memberId)
     if (member === undefined || member.isBot) return
     member.connected = false
-    if (member.isNarrator) this.narratorAwaySince ??= now
+    if (member.isHost) this.hostAwaySince ??= now
     const humansConnected = this.seats.some((seat) => !seat.isBot && seat.connected)
     if (!humansConnected) this.humansAwaySince ??= now
   }
@@ -298,7 +310,7 @@ export class Room {
   setVoiceCall(actorId: string, url: unknown): Result<void, RoomError> {
     const member = this.requireMember(actorId)
     if (!member.ok) return member
-    if (!member.value.isNarrator) return err(roomError('not-narrator'))
+    if (!member.value.isHost) return err(roomError('not-narrator'))
     const voiceCall = VoiceCallUrl.parse(url)
     if (!voiceCall.ok) return voiceCall
     this.currentVoiceCall = voiceCall.value
@@ -308,8 +320,8 @@ export class Room {
   kick(actorId: string, targetId: unknown, replacement: BotReplacement): Result<Kick, RoomError> {
     const member = this.requireMember(actorId)
     if (!member.ok) return member
-    if (!member.value.isNarrator) return err(roomError('not-narrator'))
-    const target = this.players.find((player) => player.id === targetId)
+    if (!member.value.isHost) return err(roomError('not-narrator'))
+    const target = this.guests.find((player) => player.id === targetId)
     if (target === undefined) return err(roomError('member-not-found'))
     const client = target.client
     if (this.currentStatus !== 'lobby' && target.isBot) return err(roomError('not-a-player'))
@@ -330,7 +342,7 @@ export class Room {
   leave(memberId: string): Result<Departure, RoomError> {
     const member = this.requireMember(memberId)
     if (!member.ok) return member
-    if (member.value.isNarrator) return ok('room-closed')
+    if (member.value.isHost) return ok('room-closed')
     const lobby = this.requireLobby()
     if (!lobby.ok) return lobby
     this.removeSeat(member.value)
@@ -349,13 +361,13 @@ export class Room {
   permitReplay(actorId: string): Result<void, RoomError> {
     const member = this.requireMember(actorId)
     if (!member.ok) return member
-    if (!member.value.isNarrator) return err(roomError('not-narrator'))
+    if (!member.value.isHost) return err(roomError('not-narrator'))
     return this.currentStatus === 'in-game' ? done : err(roomError('game-not-over'))
   }
 
   reopen(): void {
     this.currentStatus = 'lobby'
-    for (const player of this.players) player.ready = player.isBot
+    for (const player of this.guests) player.ready = player.isBot
   }
 
   private freeBotName(cast: BotCastId): DisplayName | undefined {
@@ -386,13 +398,13 @@ export class Room {
   private requirePlayer(memberId: string): Result<Member, RoomError> {
     const member = this.requireMember(memberId)
     if (!member.ok) return member
-    return member.value.isNarrator ? err(roomError('not-a-player')) : member
+    return member.value.isHost ? err(roomError('not-a-player')) : member
   }
 
   private requireNarratorInLobby(actorId: string): Result<void, RoomError> {
     const member = this.requireMember(actorId)
     if (!member.ok) return member
-    if (!member.value.isNarrator) return err(roomError('not-narrator'))
+    if (!member.value.isHost) return err(roomError('not-narrator'))
     return this.requireLobby()
   }
 }

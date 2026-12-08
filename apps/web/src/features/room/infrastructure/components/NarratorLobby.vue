@@ -115,19 +115,19 @@ const closeRoom = async () => {
         </div>
         <RoomFailureMessage v-if="failure" :failure="failure" />
         <ul class="narrator-grid">
-          <li v-for="member in snapshot.members" :key="member.id" class="pcard" :class="{ 'is-narrator': member.isNarrator, 'is-offline': !member.connected }">
+          <li v-for="member in snapshot.members" :key="member.id" class="pcard" :class="{ 'is-narrator': member.isHost, 'is-offline': !member.connected }">
             <LunaAvatar
               :avatar="member.avatar"
               :name="member.name"
               size="md"
               :offline="!member.connected"
               :bot="member.bot !== null"
-              :ring="member.isNarrator ? 'var(--moon)' : undefined"
+              :ring="member.isHost ? 'var(--moon)' : undefined"
             />
             <div class="pcard-text">
               <b>{{ member.name }}</b>
-              <div v-if="member.isNarrator" class="t-small narrator-self">
-                <LunaIcon name="quill" size="sm" />{{ t('room.narratorLobby.narratorYou') }}
+              <div v-if="member.isHost" class="t-small narrator-self">
+                <LunaIcon name="quill" size="sm" />{{ t(`room.narratorLobby.hostYou.${snapshot.settings.narration}`) }}
               </div>
               <div v-else class="t-small" :class="`tone-${statusOf(member).tone}`">{{ statusOf(member).label }}</div>
             </div>
@@ -142,7 +142,7 @@ const closeRoom = async () => {
               <LunaIcon name="x" />
             </button>
             <button
-              v-else-if="!member.isNarrator"
+              v-else-if="!member.isHost"
               type="button"
               class="btn btn-icon"
               :class="member.connected ? 'btn-ghost' : 'btn-danger'"

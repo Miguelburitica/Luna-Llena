@@ -11,7 +11,7 @@ import {
 } from '@luna/contracts'
 import { defineStore } from 'pinia'
 import { computed, inject, ref } from 'vue'
-import { memberWithId } from '../domain/lobby'
+import { memberWithId, narratesIn } from '../domain/lobby'
 import { normalizeRoomCode } from '../domain/roomCode'
 import { ROOM_GATEWAY, SESSION_STORE, type BotChoice, type RoomFailure, type StoredSession } from './ports'
 
@@ -33,7 +33,8 @@ export const useRoomStore = defineStore('room', () => {
   const takeover = ref<SeatTakeover | null>(null)
 
   const me = computed(() => (snapshot.value === null ? null : memberWithId(snapshot.value, session.value?.memberId)))
-  const isNarrator = computed(() => me.value?.isNarrator ?? false)
+  const isHost = computed(() => me.value?.isHost ?? false)
+  const isNarrator = computed(() => snapshot.value !== null && isHost.value && narratesIn(snapshot.value))
 
   const forget = () => {
     session.value = null
@@ -88,6 +89,7 @@ export const useRoomStore = defineStore('room', () => {
     ending,
     takeover,
     me,
+    isHost,
     isNarrator,
     createRoom: async (input: CreateRoomInput) => enter(await gateway.createRoom(input)),
     lookUp: (code: string) => gateway.lookUp(normalizeRoomCode(code)),

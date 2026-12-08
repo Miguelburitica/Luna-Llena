@@ -9,7 +9,8 @@ const statusOf = (room: Room): PublicRoomStatus => {
 export const publicRoomCardOf = (room: Room): PublicRoomCard => ({
   code: room.code.value,
   name: room.name.value,
-  narratorName: room.narrator.name.value,
+  narratorName: room.host.name.value,
+  narration: room.settings.narration,
   playerCount: room.players.length,
   capacity: ROOM_LIMITS.maxPlayers,
   botCount: room.bots.length,

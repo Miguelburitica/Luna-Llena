@@ -3,7 +3,7 @@ import { FixedClock, SeededRandom, SequentialIds } from '../../../shared/applica
 import { InMemoryMatchRepository } from '../infrastructure/InMemoryMatchRepository'
 import { NARRATOR_ID, START_TIME, unwrap } from '@luna/rules/fixtures'
 import { createMatchUseCases } from './matchUseCases'
-import type { Actor, HauntDelivery, MatchOpening, MatchPublisher, MemberMatchView } from './ports'
+import type { Actor, HauntDelivery, MatchOpening, MatchPublisher, MemberMatchView, PhaseAlarm } from './ports'
 
 export { NARRATOR_ID, START_TIME, unwrap }
 
@@ -32,6 +32,33 @@ export class RecordingMatchPublisher implements MatchPublisher {
     const entry = this.latest.find((candidate) => candidate.memberId === memberId)
     if (entry === undefined) throw new Error(`No view published for ${memberId}`)
     return entry.view
+  }
+}
+
+export class ManualPhaseAlarm implements PhaseAlarm {
+  readonly wakeUps = new Map<string, number>()
+  private ring: (code: string) => void = () => undefined
+
+  set(code: string, at: number): void {
+    this.wakeUps.set(code, at)
+  }
+
+  clear(code: string): void {
+    this.wakeUps.delete(code)
+  }
+
+  listen(ring: (code: string) => void): void {
+    this.ring = ring
+  }
+
+  wakeUpOf(code: string): number {
+    const at = this.wakeUps.get(code)
+    if (at === undefined) throw new Error(`No alarm set for ${code}`)
+    return at
+  }
+
+  rings(code: string): void {
+    this.ring(code)
   }
 }
 
@@ -79,7 +106,8 @@ export const createMatchKit = (seed = 11) => {
   const matches = new InMemoryMatchRepository()
   const publisher = new RecordingMatchPublisher()
   const clock = new FixedClock(START_TIME)
-  const useCases = createMatchUseCases({ matches, publisher, clock, random: new SeededRandom(seed), ids: new SequentialIds() })
+  const alarm = new ManualPhaseAlarm()
+  const useCases = createMatchUseCases({ matches, publisher, clock, random: new SeededRandom(seed), ids: new SequentialIds(), alarm })
 
   const narrator: Actor = { code: 'LUNA42', memberId: NARRATOR_ID }
   const actorOf = (memberId: string): Actor => ({ code: 'LUNA42', memberId })
@@ -97,5 +125,10 @@ export const createMatchKit = (seed = 11) => {
     return { roles, holderOf, holdersOf }
   }
 
-  return { useCases, matches, publisher, clock, narrator, actorOf, startMatch }
+  const runOutClock = async () => {
+    clock.advanceBy(alarm.wakeUpOf('LUNA42') - clock.now())
+    await useCases.runOutClock.execute('LUNA42')
+  }
+
+  return { useCases, matches, publisher, clock, alarm, narrator, actorOf, startMatch, runOutClock }
 }

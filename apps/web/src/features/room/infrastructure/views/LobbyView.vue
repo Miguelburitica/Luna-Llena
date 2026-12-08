@@ -31,6 +31,6 @@ const memberId = computed(() => store.session?.memberId ?? '')
   <RoomEndedNotice v-if="store.ending" :code="code" :ending="store.ending" />
   <RoomEndedNotice v-else-if="failure && !snapshot" :code="code" :failure="failure" @retry="retry" />
   <LunaNotice v-else-if="!snapshot || inGame" icon="hourglass" :title="t('common.loading')" />
-  <NarratorLobby v-else-if="store.isNarrator && snapshot" :snapshot="snapshot" :member-id="memberId" />
+  <NarratorLobby v-else-if="store.isHost && snapshot" :snapshot="snapshot" :member-id="memberId" />
   <PlayerLobby v-else-if="snapshot" :snapshot="snapshot" :member-id="memberId" />
 </template>

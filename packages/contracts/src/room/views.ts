@@ -3,6 +3,7 @@ import type { RoleId } from '../roles/catalog'
 import type {
   AvatarId,
   HouseRuleId,
+  Narration,
   PublicRoomStatus,
   RoomStatus,
   RoomVisibility,
@@ -17,6 +18,7 @@ export interface RoomSettingsView {
   readonly houseRules: Readonly<Record<HouseRuleId, boolean>>
   readonly deck: Readonly<Record<RoleId, number>>
   readonly botLanguage: BotLanguage
+  readonly narration: Narration
 }
 
 export interface RoomSettingsInput {
@@ -25,13 +27,14 @@ export interface RoomSettingsInput {
   readonly houseRules?: Partial<Record<HouseRuleId, boolean>>
   readonly deck?: Partial<Record<RoleId, number>>
   readonly botLanguage?: BotLanguage
+  readonly narration?: Narration
 }
 
 export interface MemberView {
   readonly id: string
   readonly name: string
   readonly avatar: AvatarId | null
-  readonly isNarrator: boolean
+  readonly isHost: boolean
   readonly bot: BotProfile | null
   readonly ready: boolean
   readonly connected: boolean
@@ -62,6 +65,7 @@ export interface RoomSummary {
   readonly code: string
   readonly name: string
   readonly narratorName: string
+  readonly narration: Narration
   readonly theme: ThemeId
   readonly playerCount: number
   readonly capacity: number
@@ -74,6 +78,7 @@ export interface PublicRoomCard {
   readonly code: string
   readonly name: string
   readonly narratorName: string
+  readonly narration: Narration
   readonly playerCount: number
   readonly capacity: number
   readonly botCount: number

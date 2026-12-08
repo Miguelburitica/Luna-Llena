@@ -1,4 +1,4 @@
-import { ok } from '@luna/contracts'
+import { DEFAULT_ROOM_SETTINGS, ok } from '@luna/contracts'
 import { describe, expect, it, vi } from 'vitest'
 import { sessionFor } from '../../application/RoomGateway.fixtures'
 import { snapshotOf } from '../../domain/snapshot.fixtures'
@@ -15,6 +15,19 @@ describe('LobbyView', () => {
       }
     })
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/room/LUNA42/game'))
+  })
+
+  it('gives the playing host the host lobby', async () => {
+    const { wrapper } = await mountRoomView(LobbyView, {
+      path: '/room/LUNA42',
+      seed: async ({ store, gateway }) => {
+        const snapshot = snapshotOf({ settings: { ...DEFAULT_ROOM_SETTINGS, narration: 'automatic' } })
+        gateway.answer('join', ok(sessionFor('id-Nico', snapshot)))
+        await store.join('LUNA42', 'Nico')
+      }
+    })
+    expect(wrapper.find('.narrator-lobby').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Host (you) · plays too')
   })
 
   it('follows the lobby into the game when the game starts', async () => {

@@ -223,6 +223,17 @@ describe('GameOverView', () => {
       expect(wrapper.find('a.btn-secondary').text()).toBe('Leave')
     })
 
+    it('is offered to the host who played in a room without a narrator', async () => {
+      const { wrapper, rooms } = await mountMatchView(GameView, {
+        view: playerViewOf({ players: revealedPlayers(), outcome: outcomeOf() }),
+        preload: false,
+        memberId: 'id-Nico',
+        narration: 'automatic'
+      })
+      await button(wrapper, 'Play again')?.trigger('click')
+      expect(rooms.commands()).toContain('playAgain')
+    })
+
     it('says why it did not work', async () => {
       const { wrapper, rooms } = await mountMatchView(GameView, {
         view: narratorOver(),

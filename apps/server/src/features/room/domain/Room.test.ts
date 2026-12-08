@@ -6,8 +6,8 @@ describe('Room opening', () => {
   it('makes the creator the only member and the narrator', () => {
     const room = openRoom()
     expect(room.members).toHaveLength(1)
-    expect(room.narrator.name.value).toBe('Nico')
-    expect(room.narrator.isNarrator).toBe(true)
+    expect(room.host.name.value).toBe('Nico')
+    expect(room.host.isHost).toBe(true)
     expect(room.status).toBe('lobby')
   })
 })
@@ -16,7 +16,7 @@ describe('Joining', () => {
   it('adds a player who is not ready and has no avatar', () => {
     const room = openRoom()
     const caro = unwrap(room.join(identityOf('Caro')))
-    expect(caro.isNarrator).toBe(false)
+    expect(caro.isHost).toBe(false)
     expect(caro.ready).toBe(false)
     expect(caro.avatar).toBeNull()
     expect(room.players).toEqual([caro])
@@ -89,7 +89,7 @@ describe('Avatars', () => {
   it('lets the narrator pick an avatar too', () => {
     const room = openRoom()
     unwrap(room.chooseAvatar('id-Nico', 'nico'))
-    expect(room.narrator.avatar).toBe('nico')
+    expect(room.host.avatar).toBe('nico')
   })
 
   it('rejects an avatar held by someone else', () => {

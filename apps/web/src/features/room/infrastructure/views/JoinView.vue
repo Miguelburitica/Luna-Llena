@@ -111,7 +111,7 @@ const join = async () => {
           <div class="h3">{{ summary.name }}</div>
           <div class="t-small t-muted join-room-meta">
             <LunaIcon name="quill" size="sm" />
-            {{ t('room.join.narratedBy', { name: summary.narratorName, theme: t(`themes.${summary.theme}.name`) }) }}
+            {{ t(`room.join.bylines.${summary.narration}`, { name: summary.narratorName, theme: t(`themes.${summary.theme}.name`) }) }}
           </div>
           <div class="join-room-people">
             <div class="join-room-faces">

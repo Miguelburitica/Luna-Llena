@@ -19,7 +19,7 @@ export class Member {
 
   constructor(
     identity: MemberIdentity,
-    readonly isNarrator: boolean,
+    readonly isHost: boolean,
     bot: BotProfile | null = null
   ) {
     this.currentIdentity = identity
@@ -56,7 +56,7 @@ export class Member {
   }
 
   get isReadyToPlay(): boolean {
-    return this.ready && this.connected
+    return (this.ready || this.isHost) && this.connected
   }
 
   becomeBot(name: DisplayName, token: string, profile: BotProfile): void {

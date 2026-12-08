@@ -1,8 +1,9 @@
 schema: spec-driven
 
 context: |
-  Product: Luna Llena, an online Werewolf party game for groups of friends (6 to 15 players plus one human narrator).
-  The narrator ("God") runs the game from a desktop dashboard; players use phones or laptops. Players talk over an
+  Product: Luna Llena, an online Werewolf party game for groups of friends (6 to 15 players, plus an optional human narrator).
+  The narrator ("God") runs the game from a desktop dashboard; a room can also play without one, with the host as a
+  player and the server pacing the phases. Players use phones or laptops. Players talk over an
   external voice call; the game provides text chat, secret roles, night actions, voting, atmosphere (animation and
   sound) and AI-drafted narration. MVP scope is online only and the Classic theme. A Colombian theme pack comes later
   and must be a swap of theme tokens, illustrations, role display names and sounds plus new roles.
